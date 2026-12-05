@@ -89,6 +89,10 @@ input:focus,select:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3
 .me .who b{display:block;font-size:14px}
 .me .who span{font-size:12.5px;color:var(--mut)}
 main{max-width:1120px;margin:0 auto;padding:30px 24px 72px}
+.ask-name{margin-top:14px;background:#fff;border:1px solid var(--line);border-left:6px solid #ffc300;border-radius:16px;padding:16px 18px;display:grid;gap:10px}
+.ask-name label{display:grid;gap:2px}.ask-name label span{color:var(--muted,#5b6478);font-size:14px}
+.ask-name .ask-row{display:flex;gap:10px;flex-wrap:wrap}.ask-name input{flex:1 1 240px;min-width:0;border:1.5px solid var(--line);border-radius:11px;padding:10px 12px;font:500 15px Inter,system-ui,sans-serif}
+.ask-name .ask-msg{margin:0;color:#b42318;font-size:14px;min-height:0}
 .hello{border-radius:22px;padding:24px 28px;color:#fff;display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:linear-gradient(120deg,#1d3557,var(--ink))}
 .hello h1{font-size:clamp(28px,4vw,38px)}
 .hello p{color:#fff;opacity:.88;margin-top:6px}
@@ -413,6 +417,31 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
 
   // ---------- painel ----------
   let ME = null, STAFF = false;
+  // Nome no portal: nunca mostra o e-mail. Sem nome cadastrado, pede para a pessoa dizer como quer ser chamada.
+  function showName() {
+    const name = (ME.full_name || "").trim();
+    $("#hello").textContent = name ? "Olá, " + name.split(" ")[0] + "!" : "Olá!";
+    $("#me-name").textContent = name || "Minha conta";
+    $("#me-initials").textContent = name ? name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() : "J";
+    const box = $("#ask-name");
+    if (name || ME._preview) { if (box) box.remove(); return; }
+    if (box) return;
+    const f = document.createElement("form"); f.id = "ask-name"; f.className = "ask-name";
+    f.innerHTML = `<label for="ask-name-in"><b>Como você quer ser chamado(a)?</b><span>Seu nome aparece no portal e nas aulas, no lugar do e-mail.</span></label>
+      <div class="ask-row"><input id="ask-name-in" autocomplete="name" placeholder="Seu nome e sobrenome" maxlength="80" required><button class="btn" type="submit">Salvar nome</button></div>
+      <p class="ask-msg" role="status"></p>`;
+    $(".hello").after(f);
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const v = f.querySelector("input").value.trim().replace(/\s+/g, " ");
+      if (v.length < 2) { f.querySelector(".ask-msg").textContent = "Escreva o seu nome."; return; }
+      const b = f.querySelector("button"); b.disabled = true; b.textContent = "Salvando…";
+      const { error } = await sb.from("profiles").update({ full_name: v }).eq("id", ME.id);
+      b.disabled = false; b.textContent = "Salvar nome";
+      if (error) { f.querySelector(".ask-msg").textContent = "Não deu para salvar agora. Tente de novo."; return; }
+      ME.full_name = v; await School.profile(true); showName();
+    };
+  }
   async function enter() {
     if (recovering) return;
     ME = await School.profile(true);
@@ -420,11 +449,9 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
     if (next && next.startsWith("/")) { location.href = next; return; }
     $("#auth").classList.add("hidden"); $("#dash").classList.remove("hidden");
     document.title = "Jinas School";
-    const name = ME.full_name || ME.email || "";
-    $("#hello").textContent = "Olá, " + (name.split(" ")[0] || "aluno") + "!";
-    $("#me-name").textContent = name; $("#me-role").textContent = ROLES[ME.role] || "";
+    showName();
+    $("#me-role").textContent = ROLES[ME.role] || "";
     $("#hello-kick").textContent = "Jinas School · " + (ROLES[ME.role] || "");
-    $("#me-initials").textContent = name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "J";
     STAFF = ME.role === "teacher" || ME.role === "admin";
     const pvc = School.previewControl(); const me = $(".bar .me");
     if (pvc && me && !me.querySelector(".pv-wrap")) { pvc.classList.add("on-light"); me.prepend(pvc); }

@@ -228,7 +228,7 @@
     const staff = p && (p.role === "teacher" || p.role === "admin");
     return Object.freeze({
       id: async () => s.user.id,
-      me: async () => ({ id: s.user.id, name: p?.full_name || s.user.email, email: s.user.email }),
+      me: async () => ({ id: s.user.id, name: p?.full_name || (s.user.email || "").split("@")[0], email: s.user.email }),
       isOwner: () => !!staff,           // professor(a) = dono(a) da plataforma
       canEdit: async () => !!staff,
       can: async () => true,
@@ -271,7 +271,7 @@
       if (!p || (p.role !== "teacher" && p.role !== "admin")) return null;
       const o = await readDoc("admin/owner");
       if (!o || !o.dk) return null;   // dados do English ainda não importados
-      return { role: p.role === "admin" ? "mgmt" : "teacher", name: p.full_name || p.email, email: p.email || "", dk: o.dk };
+      return { role: p.role === "admin" ? "mgmt" : "teacher", name: p.full_name || "Teacher", email: p.email || "", dk: o.dk };
     };
     try { localStorage.removeItem("jinasFamilyCode"); localStorage.removeItem("jinasStaff"); } catch (e) {}
   }

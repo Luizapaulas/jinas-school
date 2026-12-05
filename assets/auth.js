@@ -140,8 +140,8 @@
     const p = await profile();
     const staff = p && (p.role === "teacher" || p.role === "admin");
     const has = { english: staff || !p || !!p.en_level, espanol: staff || !p || !!p.es_level };
-    const name = p ? (p.full_name || p.email || "") : "Modo de teste";
-    const initials = name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "J";
+    const name = p ? ((p.full_name || "").trim() || "Minha conta") : "Modo de teste";
+    const initials = (p && !(p.full_name || "").trim()) ? "J" : name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "J";
     const bar = document.createElement("header");
     bar.id = "school-bar";
     bar.setAttribute("aria-label", "Jinas School");
