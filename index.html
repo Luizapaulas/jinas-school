@@ -175,6 +175,8 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
   .panel{padding:18px}
   .class{grid-template-rows:auto auto}
 }
+  .pv-wrap.on-light .pv-btn{background:#fff!important;border-color:var(--line,#d9deea)!important;color:#14213d!important}
+  .pv-wrap.on-light .pv-btn.on{background:#ffc300!important;border-color:#ffc300!important}
 </style>
 </head>
 <body>
@@ -435,6 +437,9 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
     $("#hello-kick").textContent = "Jinas School · " + (ROLES[ME.role] || "");
     $("#me-initials").textContent = name.split(" ").filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "J";
     STAFF = ME.role === "teacher" || ME.role === "admin";
+    const pvc = School.previewControl(); const me = $(".bar .me");
+    if (pvc && me && !me.querySelector(".pv-wrap")) { pvc.classList.add("on-light"); me.prepend(pvc); }
+    if (ME._preview) $("#hello-kick").textContent = "Jinas School · vendo como " + (ME._preview.role === "teacher" ? "Professor(a)" : "Aluno(a)");
     await drawClasses();
     if (STAFF) setupStaff();
   }
@@ -457,8 +462,8 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
       $("#hello-sub").textContent = "O que você quer fazer hoje?";
       return;
     }
-    const { data: esDoc } = await sb.from("site_docs").select("data").eq("site", "espanol").eq("path", "students/" + ME.id).maybeSingle();
-    const esLevel = esDoc && esDoc.data && esDoc.data.level;
+    let esLevel = ME._preview ? ME.es_level : null;
+    if (!ME._preview) { const { data: esDoc } = await sb.from("site_docs").select("data").eq("site", "espanol").eq("path", "students/" + ME.id).maybeSingle(); esLevel = esDoc && esDoc.data && esDoc.data.level; }
     if (ME.en_level) card("en", "english/index.html", "assets/photo-english.jpg", "assets/logo-jinas.png", "English w/ School", EN_LEVELS[ME.en_level] || "Minha turma", "Aulas com áudio, vocabulário, leitura e exercícios.", "Continuar estudando", EN_COLORS[ME.en_level]);
     if (esLevel) card("es", "espanol/index.html", "assets/photo-espanol.jpg", "assets/logo-jinas.png", "Español con School", "Nível " + esLevel, "Unidades, verbos, gramática e simulados DELE.", "Continuar estudando");
     const n = box.children.length;

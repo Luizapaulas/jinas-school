@@ -45,8 +45,27 @@
     return target;
   }
 
+  // ---------- "Ver como aluno(a)" (só administração) ----------
+  //  Mostra a turma escolhida como um aluno sem dados próprios e não salva nada.
+  let PV = null, PVUID = null;
+  const pvReady = (async () => {
+    const p = await S.profile();
+    if (p && p._preview && p._preview.role === "student") { PV = p._preview; const s = await S.session(); PVUID = s && s.user.id; }
+  })();
+  function pvRead(path) {
+    const [c, id] = segs(path);
+    if (SITE === "espanol" && PV.course === "espanol") {
+      if (c === "links" && id === PVUID) return { key: "preview-" + PVUID, at: Date.now() };
+      if (c === "students" && id === "preview-" + PVUID) return { name: "Aluno(a) de teste", user: "", level: PV.level, created: Date.now() };
+    }
+    if ((c === "progress" || c === "subs" || c === "links" || c === "students") && id === PVUID) return undefined;
+    return null; // null = ler normalmente
+  }
+
   // ---------- leitura/escrita no Supabase ----------
   async function readDoc(path) {
+    await pvReady;
+    if (PV) { const v = pvRead(path); if (v !== null) return v; }
     const { data, error } = await sb.from(TABLE).select("data").eq("site", SITE).eq("path", path).maybeSingle();
     if (error) throw err("unavailable", error.message);
     return data ? data.data : undefined;
@@ -58,6 +77,7 @@
   }
   async function writeDoc(path, body) {
     if (!body || typeof body !== "object" || Array.isArray(body)) throw err("invalid_argument", "Document body must be an object");
+    await pvReady; if (PV) return;   // visão de aluno(a): nada é salvo
     const { error } = await sb.from(TABLE).upsert(
       { site: SITE, path, coll: parentOf(path), doc_id: lastOf(path), data: body, updated_at: new Date().toISOString() },
       { onConflict: "site,path" }
@@ -76,6 +96,7 @@
     sb.from("profiles").update({ es_level: body ? body.level || null : null }).eq("id", id).then(() => {}, () => {});
   }
   async function removeDoc(path) {
+    await pvReady; if (PV) return;
     const { error } = await sb.from(TABLE).delete().eq("site", SITE).eq("path", path);
     if (error) throw err("invalid_argument", error.message);
     notify(path);
