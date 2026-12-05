@@ -5,7 +5,7 @@
 //  são as regras de segurança (RLS) do arquivo supabase/schema.sql.
 // =============================================================
 window.SCHOOL_CONFIG = {
-  SUPABASE_URL: "https://SEU-PROJETO.supabase.co",
-  SUPABASE_ANON_KEY: "COLE_AQUI_A_ANON_PUBLIC_KEY",
+  SUPABASE_URL: "https://yepwamnuikibtlfmyjfj.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_Nw5mhqsM5fz1sis_DWFHsg_4eD7ciOX",
   SCHOOL_NAME: "Jinas School"
 };
