@@ -235,6 +235,12 @@ create policy "docs: alterar" on public.site_docs for update using (public.can_d
 drop policy if exists "docs: apagar" on public.site_docs;
 create policy "docs: apagar" on public.site_docs for delete using (public.can_doc(site, path, true));
 
+-- Permissões de acesso pela API (projetos novos do Supabase não liberam tabelas novas sozinhos)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.invites, public.site_docs to authenticated;
+grant execute on function public.my_role(), public.is_teacher(), public.is_admin(),
+  public.doc_rule(text, text, boolean), public.en_done_levels(text), public.can_doc(text, text, boolean) to authenticated;
+
 -- 8) Atualização ao vivo (mural, comentários e notas aparecem sem recarregar)
 do $$ begin
   alter publication supabase_realtime add table public.site_docs;
