@@ -67,16 +67,15 @@ Em **Authentication → Users → Add user → Create new user**, coloque seu e-
 |---|---|
 | Aluno(a) | estudar nas turmas dele, comentar no mural, entregar tarefas e ver as notas (nas duas plataformas) |
 | Professor(a) | criar alunos e definir turmas; *Panel de la profesora* no Español e *Teacher Desk* no English (mural, tarefas, notas, recados) |
-| Administração | tudo do professor + criar professores e administração, mudar funções, importar os dados do English |
+| Administração | tudo do professor + criar professores e administração, mudar funções, ver o site como professor(a) ou aluno(a) |
 
 ## Chaves das aulas do English
 
 As unidades do English são **criptografadas** dentro do arquivo; as chaves ficam no banco.
 
-1. Entre no site como **administração** e use **Importar dados do English** (página inicial) com o arquivo de exportação do banco original (`…db-export.json`).
-2. Pronto: o site abre as 12 turmas. Cada aluno já vê todas as unidades da turma dele, e cada turma só consegue ler as chaves dela. Professores e administração veem todas.
+As chaves já foram importadas para o banco da escola (12 turmas, 126 unidades). Cada aluno vê todas as unidades da turma dele, e cada turma só consegue ler as chaves dela. Professores e administração veem todas.
 
-> O arquivo de exportação contém a chave mestra das aulas: **não coloque no GitHub** (o `.gitignore` já bloqueia) e apague depois de importar.
+> O arquivo de exportação original (`…db-export.json`) contém a chave mestra das aulas: **não coloque no GitHub** (o `.gitignore` já bloqueia). Guarde uma cópia num lugar seguro, fora do computador do dia a dia, caso um dia precise montar o banco de novo.
 
 ## Modo de demonstração
 

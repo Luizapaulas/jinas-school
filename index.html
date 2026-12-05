@@ -258,7 +258,6 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
       <button role="tab" data-tab="classes" aria-selected="true">Turmas</button>
       <button role="tab" data-tab="create" aria-selected="false">Criar acesso</button>
       <button role="tab" data-tab="people" aria-selected="false">Contas <span class="count" id="count-people">0</span></button>
-      <button role="tab" data-tab="import" aria-selected="false" class="hidden" id="tab-import">Importar English</button>
     </nav>
 
     <section data-pane="classes"><div class="classes" id="classes"></div></section>
@@ -302,16 +301,6 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
       <p class="muted small" style="margin-top:12px">Quem esquecer a senha usa <b>Esqueci minha senha</b> na tela de entrada e recebe um link por e-mail.</p>
     </section>
 
-    <section data-pane="import" class="hidden">
-      <div class="panel">
-        <h2>Importar dados do English</h2>
-        <p class="muted">Use o arquivo de exportação do site original (termina em <code>db-export.json</code>). Ele traz as chaves das unidades; depois disso, cada aluno vê todas as unidades da turma dele.</p>
-        <label class="drop" id="drop"><input type="file" id="importfile" accept=".json,application/json">
-          <b id="drop-name">Escolha o arquivo ou arraste aqui</b><br><span class="muted small">Só a administração vê esta parte. Apague o arquivo do computador depois de importar.</span></label>
-        <div style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" id="importbtn">Importar</button></div>
-        <div id="importmsg" class="alert hidden" role="status" style="margin-top:16px"></div>
-      </div>
-    </section>
   </main>
 </section>
 
@@ -490,7 +479,6 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
   let staffReady = false;
   function setupStaff() {
     $("#tabs").classList.remove("hidden");
-    $("#tab-import").classList.toggle("hidden", !isAdmin());
     const f = $("#f-create");
     const roles = isAdmin() ? ROLES : { student: ROLES.student };
     $("#c-role").innerHTML = Object.entries(roles).map(([v, t], i) => `<label><input type="radio" name="role" value="${v}" ${i === 0 ? "checked" : ""}><span>${t}</span></label>`).join("");
@@ -509,14 +497,7 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
     $("#copy").onclick = async () => { try { await navigator.clipboard.writeText($("#done-text").textContent); toast("Mensagem copiada."); } catch (e) { toast("Selecione o texto e copie."); } };
     $("#filter").oninput = drawPeople;
     $$(".chipf").forEach(b => b.onclick = () => { $$(".chipf").forEach(x => x.setAttribute("aria-pressed", x === b)); drawPeople(); });
-    // importar
-    const drop = $("#drop"), file = $("#importfile");
-    file.onchange = () => { $("#drop-name").textContent = file.files[0] ? file.files[0].name : "Escolha o arquivo ou arraste aqui"; };
-    ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
-    ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
-    drop.addEventListener("drop", e => { if (e.dataTransfer.files[0]) { file.files = e.dataTransfer.files; file.onchange(); } });
-    $("#importbtn").onclick = importEnglish;
-    const h = location.hash.slice(1); if (["create", "people", "import"].includes(h) && (h !== "import" || isAdmin())) tab(h);
+    const h = location.hash.slice(1); if (["create", "people"].includes(h)) tab(h);
   }
 
   async function createAccount(ev) {
@@ -590,44 +571,6 @@ code{background:#fff3c4;border-radius:6px;padding:1px 6px;font-size:.92em}
       box.appendChild(row);
     });
     if (!list.length) { const e = document.createElement("div"); e.className = "person"; e.innerHTML = '<span class="muted">Nenhuma conta encontrada.</span>'; box.appendChild(e); }
-  }
-
-  async function importEnglish() {
-    const file = $("#importfile").files[0];
-    if (!file) return alertBox("#importmsg", "Escolha o arquivo de exportação primeiro.");
-    let docs;
-    try {
-      const j = JSON.parse(await file.text());
-      const arr = Array.isArray(j) ? j : Array.isArray(j.docs) ? j.docs : Object.entries(j).map(([path, data]) => ({ path, data }));
-      docs = arr.filter(d => d && typeof d.path === "string" && d.data && typeof d.data === "object")
-        .map(d => { const s = d.path.split("/").filter(Boolean); return { site: "english", path: s.join("/"), coll: s.slice(0, -1).join("/"), doc_id: s[s.length - 1], data: d.data }; })
-        .filter(d => d.path.split("/").length % 2 === 0);
-    } catch (e) { return alertBox("#importmsg", "Este arquivo não é uma exportação válida (JSON)."); }
-    if (!docs.length) return alertBox("#importmsg", "O arquivo não tem nenhum documento.");
-    const btn = $("#importbtn"); btn.disabled = true; btn.textContent = "Importando…";
-    let done = 0;
-    for (let i = 0; i < docs.length; i += 200) {
-      const { error } = await sb.from("site_docs").upsert(docs.slice(i, i + 200), { onConflict: "site,path" });
-      if (error) { btn.disabled = false; btn.textContent = "Importar"; return alertBox("#importmsg", "Parou no documento " + (done + 1) + ": " + error.message); }
-      done += Math.min(200, docs.length - i);
-    }
-    // abre as turmas: decifra as chaves da escola e publica as de cada turma (só os alunos dela leem)
-    let levels = 0;
-    try {
-      const owner = docs.find(d => d.path === "admin/owner"), sk = docs.find(d => d.path === "school/keys");
-      if (owner && sk) {
-        const b64 = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
-        const key = await crypto.subtle.importKey("raw", b64(owner.data.dk), "AES-GCM", false, ["decrypt"]);
-        const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(sk.data.box.iv) }, key, b64(sk.data.box.ct));
-        const all = JSON.parse(new TextDecoder().decode(plain)).keys || {};
-        const by = {}; Object.entries(all).forEach(([uid, k]) => { const lv = uid.replace(/-u\d+$/, ""); (by[lv] = by[lv] || {})[uid] = k; });
-        const rows = Object.entries(by).map(([lv, keys]) => ({ site: "english", path: "levelkeys/" + lv, coll: "levelkeys", doc_id: lv, data: { keys, at: Date.now() } }));
-        const { error } = await sb.from("site_docs").upsert(rows, { onConflict: "site,path" });
-        if (!error) levels = rows.length;
-      }
-    } catch (e) { console.warn(e); }
-    btn.disabled = false; btn.textContent = "Importar";
-    alertBox("#importmsg", done + " documentos importados." + (levels ? " " + levels + " turmas do English abertas: cada aluno já vê todas as unidades da turma dele." : " Não encontrei as chaves das unidades (admin/owner e school/keys) no arquivo."), !!levels);
   }
 
   // ---------- início ----------
