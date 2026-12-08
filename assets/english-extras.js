@@ -233,7 +233,7 @@
     return `<h1>Calendar</h1><div class="card tint" id="xcNext"></div>
       <div class="xleg"><span><i style="background:#7b2cbf"></i>Christian faith</span><span><i style="background:var(--red)"></i>English-speaking world</span><span><i style="background:#0b6e99"></i>Language</span><span><i style="background:var(--ok)"></i>Our class</span>
         <span style="margin-left:auto"><button class="btn sm alt" data-xcyear="-1" aria-label="Previous year">←</button> <b id="xcY">${H.calYear}</b> <button class="btn sm alt" data-xcyear="1" aria-label="Next year">→</button></span></div>
-      <div class="xc" id="xcBox"></div><p class="note">Easter, Pentecost and Thanksgiving are calculated for each year.${staff() ? " Add class events in the Teacher Desk → Calendar." : ""}</p>`;
+      ${X.staffBox ? X.staffBox("calendar") : ""}<div class="xc" id="xcBox"></div><p class="note">Easter, Pentecost and Thanksgiving are calculated for each year.</p>`;
   }
   function drawCalendar() {
     const box = $("#xcBox"); if (!box) return; const y = H.calYear; const ds = datesFor(y);
@@ -246,7 +246,7 @@
   const DEFAULT_CONTACT = { name: "Teacher Fatinha", email: "jinasschool@gmail.com", whatsapp: "", hours: "", note: "Write your name, your class and the unit." };
   function contactView() {
     setNav("contact"); crumbs([["Contact"]]);
-    return `<h1>Contact</h1><div id="xctBox"></div>`;
+    return `<h1>Contact</h1><div id="xctBox"></div>${X.staffBox ? `<div style="max-width:620px;margin:16px auto 0">${X.staffBox("contact")}</div>` : ""}`;
   }
   function drawContact() {
     const box = $("#xctBox"); if (!box) return; const c = { ...DEFAULT_CONTACT, ...(H.contact || {}) };
@@ -257,8 +257,7 @@
       ${c.hours ? `<p><b>When:</b> ${esc(c.hours)}</p>` : ""}${c.note ? `<p class="note">${esc(c.note)}</p>` : ""}</div>`;
   }
 
-  // ---------------- Teacher Desk: Calendário e Contato ----------------
-  X.deskTabs.push(["calendar", "📅 Calendar"], ["contact", "✉️ Contact"]);
+  // ---------------- Ferramentas do professor: Calendário e Contato (na própria página) ----------------
   X.deskDraw.calendar = box => {
     const ev = H.events.slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     box.innerHTML = `<div class="card"><h2>Add a class event</h2><form class="form" data-xform="event"><div class="hub-row"><label>Date<input type="date" name="date" required></label><label>Class<select name="level">${X.levelOpts("", true)}</select></label></div>

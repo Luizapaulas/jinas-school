@@ -396,7 +396,7 @@ function lvState(l) { if (S.teacher || !S.student) return ""; const i = LEVELS.i
 function shell() {
   const lv = S.level; const unlocked = canLv(lv);
   const nav = [["inicio", "🏠", "Inicio"], ["unidades", "📚", "Unidades"], ["practica", "🔁", "Práctica de verbos"], ["gramatica", "🧩", "Consulta gramatical"], ["dele", "🎓", "Simulacros DELE"], ["redaccion", "✍️", "Redacción"], ["mural", "💬", "Mural"], ["tareas", "📎", "Tareas"], ["multimedia", "🎬", "Vídeos, música y cine"], ["calendario", "📅", "Calendario"], ["notas", "📊", "Mis notas"], ["contacto", "✉️", "Contacto"]];
-  if (S.teacher) nav.push(["profesora", "🛠️", "Panel de la profesora"]);
+  if (S.teacher) nav[10] = ["notas", "📊", "Alumnos y notas"]; // sin panel aparte: la profesora trabaja en cada página
   return `<aside id="side"><div class="brand"><img src="${DATA.logo}" alt="Jinas School"><div><b>Español con</b><span>School</span></div></div>
    <nav>${nav.map(([k, ic, t]) => `<a href="#${k}" class="${S.view === k || (k === "unidades" && /^unidad-/.test(S.view)) || (k === "dele" && /^dele-/.test(S.view)) ? "act" : ""}"><span>${ic}</span>${t}</a>`).join("")}</nav>
    <div class="side-foot">Jinas School · Plataforma de español<br><a href="mailto:${EMAIL}">${EMAIL}</a></div></aside>
@@ -435,7 +435,7 @@ function viewHTML() {
   if (v === "tareas") return tareas();
   if (v === "multimedia") return multimedia();
   if (v === "notas") return notas();
-  if (v === "profesora") return S.teacher ? panel() : home();
+  if (v === "profesora") { location.replace("#tareas"); return ""; }
   return home();
 }
 
@@ -779,4 +779,5 @@ connect();
 <script src="../assets/espanol-player.js"></script>
 <script src="data/modelos-A1.js"></script><script src="data/modelos-A2.js"></script><script src="data/modelos-B1.js"></script><script src="data/modelos-B2.js"></script><script src="data/modelos-C1.js"></script>
 <script src="../assets/espanol-modelos.js"></script>
+<script src="../assets/espanol-profesora.js"></script>
 </body></html>

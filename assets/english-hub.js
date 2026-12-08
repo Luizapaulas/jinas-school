@@ -37,6 +37,14 @@
   .hub-x{background:none;border:0;color:var(--bad);font-weight:700;font-size:12.5px;text-decoration:underline;padding:0 0 0 6px}
   .hub-task .st{font-size:13px;font-weight:700}
   .hub-grade{font:800 22px var(--display);color:var(--red)}
+  #navDesk{display:none!important}
+  .hub-new{margin:0 0 16px}
+  .hub-new>summary{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;background:var(--c,var(--ink));color:#fff;border-radius:999px;padding:9px 18px;font:700 14.5px var(--display)}
+  .hub-new>summary::-webkit-details-marker{display:none}
+  .hub-new[open]>summary{margin-bottom:10px}
+  .hub-new>summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .hub-subs{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+  .hub-subs>summary{cursor:pointer;font-weight:600;padding:4px 0}
   #who .linkbtn{display:none}
   /* Capa da Home: texto num painel azul à esquerda, foto inteira à direita sem texto por cima dos rostos */
   #view .hero{min-height:440px!important;align-items:center!important;background-color:var(--ink)!important;background-size:auto 118%!important;background-position:right bottom!important;background-repeat:no-repeat!important}
@@ -111,24 +119,33 @@
   async function boardView() {
     setNav("board"); crumbs([["Class Board"]]); await me();
     return `<h1>Class Board</h1><p class="note">Every week your teacher posts a topic. Read, think and comment in English. Reply to your classmates too: it's a conversation!</p>
-      ${!db() ? '<div class="card">The Class Board needs you to be signed in.</div>' : '<div id="hubThemes"><p class="note">Loading…</p></div>'}`;
+      ${staffBox("board")}${!db() ? '<div class="card">The Class Board needs you to be signed in.</div>' : '<div id="hubThemes"><p class="note">Loading…</p></div>'}`;
   }
   async function tasksView() {
     setNav("tasks"); crumbs([["Assignments"]]); await me();
-    return `<h1>Assignments</h1><p class="note">Write your answer and send it to your teacher. You can send it again until it is graded.</p>
-      ${!db() ? '<div class="card">Assignments need you to be signed in.</div>' : '<div id="hubTasks"><p class="note">Loading…</p></div>'}`;
+    return `<h1>Assignments</h1><p class="note">${staff() ? "Publish assignments and grade what your students send, all on this page." : "Write your answer and send it to your teacher. You can send it again until it is graded."}</p>
+      ${staffBox("tasks")}${!db() ? '<div class="card">Assignments need you to be signed in.</div>' : '<div id="hubTasks"><p class="note">Loading…</p></div>'}`;
   }
   async function gradesView() {
     setNav("grades"); crumbs([["My Grades"]]); await me();
-    if (staff()) return `<h1>My Grades</h1><div class="card">Teachers grade assignments in the <button class="linkbtn" style="display:inline" data-go="desk">Teacher Desk</button>.</div>`;
+    if (staff()) return `<h1>Students & Grades</h1><p class="note">Your students, their assignments and exercise results. Grade assignments on the Assignments page.</p>${staffBox("students", true)}`;
     return `<h1>My Grades</h1><p class="note">Grades and feedback from your teacher.</p><div id="hubGrades"><p class="note">Loading…</p></div>`;
   }
   async function newsView() {
     setNav("news"); crumbs([["News Board"]]); await me();
     const title = staff() ? "News Board" : `News Board · ${esc(lvName(myLevel()))}`;
-    return `<h1>${title}</h1><p class="note">Messages from Jinas School${staff() ? '. Post news in the <button class="linkbtn" style="display:inline" data-go="desk">Teacher Desk</button>.' : " for your class."}</p><div id="hubNews"><p class="note">Loading…</p></div>`;
+    return `<h1>${title}</h1><p class="note">Messages from Jinas School${staff() ? "." : " for your class."}</p>${staffBox("news")}<div id="hubNews"><p class="note">Loading…</p></div>${staff() ? staffBox("mural", true) : ""}`;
+  }
+  // A área do professor deixou de existir: cada página tem as ferramentas do professor.
+  const STAFF_NEW = { board: "＋ Post a new topic", tasks: "＋ New assignment", news: "＋ Post class news", calendar: "＋ Add a class event", contact: "✎ Edit the contact details" };
+  function staffBox(k, open) {
+    if (!staff()) return "";
+    return `<div id="hubMsg" role="status" style="margin-bottom:10px"></div>` + (open
+      ? `<div class="hub-staffbox" data-staffbox="${k}"></div>`
+      : `<details class="hub-new"><summary>${STAFF_NEW[k]}</summary><div class="hub-staffbox" data-staffbox="${k}"></div></details>`);
   }
   async function deskView() {
+    location.replace("#" + (staff() ? "tasks" : "home")); return "";
     setNav("desk"); crumbs([["Teacher Desk"]]); await me();
     if (!staff()) return `<h1>Teacher Desk</h1><div class="card">This area is for teachers and the school management.</div>`;
     const tabs = deskTabs;
@@ -142,11 +159,11 @@
   function drawThemes() {
     const box = $("#hubThemes"); if (!box) return;
     const list = H.themes.filter(forMe).sort((a, b) => b.at - a.at);
-    if (!list.length) { box.innerHTML = `<div class="card">There are no topics yet. ${staff() ? "Create the first one in the Teacher Desk." : "Your teacher will post the first one soon."}</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="card">There are no topics yet. ${staff() ? "Post the first one with the button above." : "Your teacher will post the first one soon."}</div>`; return; }
     const uid = H.me && H.me.id;
     box.innerHTML = list.map(t => {
       const cs = H.comments.filter(c => c.theme === t.id).sort((a, b) => a.at - b.at);
-      return `<div class="card hub-theme"><span class="badge">${esc(lvName(t.level))}</span> <small class="note">${when(t.at)}</small><h3>${esc(t.title)}</h3><p style="white-space:pre-wrap">${esc(t.text)}</p>
+      return `<div class="card hub-theme"><span class="badge">${esc(lvName(t.level))}</span> <small class="note">${when(t.at)}</small>${staff() ? ` <button class="hub-x" data-hubdel="themes/${t.id}" data-confirm="Delete this topic and its comments?">Delete topic</button>` : ""}<h3>${esc(t.title)}</h3><p style="white-space:pre-wrap">${esc(t.text)}</p>
         ${cs.map(c => `<div class="cm"><b>${esc(c.name)}</b><small>${when(c.at)}</small>${c.pid === uid || staff() ? `<button class="hub-x" data-hubdelc="${c.pid}|${c.cid}">Delete</button>` : ""}<div style="white-space:pre-wrap">${esc(c.text)}</div></div>`).join("") || '<p class="note">No comments yet. Be the first!</p>'}
         <form class="form" data-hubcomment="${t.id}" style="margin-top:8px"><textarea required rows="2" maxlength="2000" placeholder="Write your comment in English…"></textarea><div class="row"><button class="btn sm">Post</button></div></form></div>`;
     }).join("");
@@ -154,7 +171,20 @@
   function drawTasks() {
     const box = $("#hubTasks"); if (!box) return;
     const list = H.tasks.filter(forMe).sort((a, b) => b.at - a.at);
-    if (!list.length) { box.innerHTML = `<div class="card">There are no assignments yet.</div>`; return; }
+    if (!list.length) { box.innerHTML = `<div class="card">There are no assignments yet.${staff() ? " Publish the first one with the button above." : ""}</div>`; return; }
+    if (staff()) {
+      box.innerHTML = list.map(t => {
+        const rows = H.subs.flatMap(s => (s.items && s.items[t.id]) ? [{ pid: s.pid, name: s.name, level: s.level, tid: t.id, ...s.items[t.id] }] : []).sort((a, b) => (a.grade != null && a.grade !== "") - (b.grade != null && b.grade !== "") || b.at - a.at);
+        const waiting = rows.filter(r => r.grade == null || r.grade === "").length;
+        return `<div class="card hub-task"><div class="row" style="justify-content:space-between"><span class="badge">${esc(lvName(t.level))}</span><span><small class="note">${when(t.at)}${t.due ? " · due " + esc(t.due) : ""}</small> <button class="hub-x" data-hubdel="tasks/${t.id}" data-confirm="Delete this assignment?">Delete</button></span></div>
+          <h3>${esc(t.title)}</h3><p style="white-space:pre-wrap">${esc(t.text)}</p>
+          <details class="hub-subs"${waiting ? " open" : ""}><summary>📨 ${rows.length} submission(s)${waiting ? ` · <b>${waiting} waiting for a grade</b>` : ""}</summary>
+          ${rows.map(r => `<div class="ex ${r.grade != null && r.grade !== "" ? "ok" : ""}"><div class="row" style="justify-content:space-between"><b>${esc(r.name)} · ${esc(lvName(r.level))}</b><small class="note">${when(r.at)}</small></div>
+            <p style="white-space:pre-wrap">${esc(r.text)}</p>
+            <form class="hub-row" data-hubgrade="${r.pid}|${r.tid}"><label>Grade (0–10)<input name="grade" value="${esc(r.grade ?? "")}" maxlength="5" required></label><label style="grid-column:span 2">Feedback<input name="fb" value="${esc(r.fb || "")}" maxlength="1000"></label><button class="btn sm">Save grade</button></form></div>`).join("") || '<p class="note">No submissions yet.</p>'}</details></div>`;
+      }).join("");
+      return;
+    }
     const mine = (H.subs.find(s => s.pid === (H.me && H.me.id)) || {}).items || {};
     box.innerHTML = list.map(t => {
       const s = mine[t.id]; const graded = s && s.grade != null && s.grade !== "";
@@ -180,20 +210,29 @@
   function drawNews() {
     const box = $("#hubNews"); if (!box) return;
     const list = H.news.filter(forMe).sort((a, b) => b.at - a.at);
-    box.innerHTML = list.map(n => `<div class="news"><time>${when(n.at)} · ${esc(lvName(n.level))}</time><h4>${esc(n.title)}</h4><p style="white-space:pre-wrap;margin:0">${esc(n.text)}</p></div>`).join("") || '<p class="note">No news yet.</p>';
+    box.innerHTML = list.map(n => `<div class="news"><time>${when(n.at)} · ${esc(lvName(n.level))}</time>${staff() ? ` <button class="hub-x" data-hubdel="announcements/${n.id}" data-confirm="Delete this news?">Delete</button>` : ""}<h4>${esc(n.title)}</h4><p style="white-space:pre-wrap;margin:0">${esc(n.text)}</p></div>`).join("") || '<p class="note">No news yet.</p>';
   }
   const deskTabs = [["students", "👩‍🎓 Students"], ["board", "💬 Class Board"], ["tasks", "📎 Assignments"], ["subs", "📨 Submissions & grades"], ["news", "📣 Class news"], ["mural", "📌 Teachers' mural"]];
   const deskDraw = {};
   const ext = { deskStudentCols: null, gradesExtra: null };
   function drawDesk() {
-    const box = $("#hubDesk"); if (!box) return;
-    const t = H.tab;
+    // formulários são desenhados uma vez; listas são atualizadas sem apagar o que o professor está digitando
+    const ONCE = ["board", "tasks", "news", "contact"];
+    document.querySelectorAll("[data-staffbox]").forEach(b => {
+      const k = b.dataset.staffbox;
+      if (ONCE.includes(k) && b.childElementCount) return;
+      const typing = b.contains(document.activeElement) || [...b.querySelectorAll("input,textarea")].some(i => i.value !== i.defaultValue);
+      if (typing && b.childElementCount) return;
+      drawBox(b, k);
+    });
+  }
+  function drawBox(box, t) {
     const lvSel = (name, all) => `<select name="${name}">${levelOpts("", all)}</select>`;
     if (deskDraw[t]) { deskDraw[t](box); return; }
     if (t === "students") {
       const by = {}; H.students.forEach(s => (by[s.en_level || "—"] = by[s.en_level || "—"] || []).push(s));
       const subsOf = id => Object.values((H.subs.find(x => x.pid === id) || {}).items || {});
-      box.innerHTML = `<div class="card"><h2>Students (${H.students.length})</h2><p class="note">To add a student or change their class, use <b>Create access</b> and <b>School accounts</b> on the <a href="../index.html">home page</a>.</p>
+      box.innerHTML = `<div class="card"><h2>Students (${H.students.length})</h2><p class="note">To add a student or change their class, use <b>Create access</b> and <b>Accounts</b> on the <a href="../index.html">Jinas School home page</a>.</p>
         <div style="overflow-x:auto"><table><thead><tr><th>Student</th><th>E-mail</th><th>Class</th><th>Assignments sent</th><th>Graded</th><th>Assignment avg</th><th>Exercise sets</th><th>Exercise avg</th></tr></thead><tbody>
         ${LEVELS.filter(l => by[l.id]).concat(by["—"] ? [{ id: "—", name: "No class" }] : []).map(l => by[l.id].sort((a, b) => (a.full_name || "").localeCompare(b.full_name || "")).map(s => {
           const it = subsOf(s.id); const g = it.filter(x => x.grade != null && x.grade !== "" && !isNaN(parseFloat(String(x.grade).replace(",", "."))));
@@ -203,12 +242,10 @@
         }).join("")).join("") || '<tr><td colspan="8">No students in English classes yet.</td></tr>'}</tbody></table></div></div>`;
     } else if (t === "board") {
       box.innerHTML = `<div class="card"><h2>New weekly topic</h2><form class="form" data-hubform="theme"><input name="title" required maxlength="200" placeholder="Topic title"><textarea name="text" required rows="4" maxlength="4000" placeholder="Text, questions to discuss…"></textarea>
-        <div class="row">${lvSel("level", true)}<button class="btn">Post topic</button></div></form></div>
-        <div class="card"><h2>Published topics</h2>${H.themes.sort((a, b) => b.at - a.at).map(x => `<p><b>${esc(x.title)}</b> <span class="badge">${esc(lvName(x.level))}</span> <small class="note">${when(x.at)} · ${H.comments.filter(c => c.theme === x.id).length} comment(s)</small> <button class="hub-x" data-hubdel="themes/${x.id}">Delete</button></p>`).join("") || '<p class="note">No topics yet.</p>'}</div>`;
+        <div class="row">${lvSel("level", true)}<button class="btn">Post topic</button></div></form></div>`;
     } else if (t === "tasks") {
       box.innerHTML = `<div class="card"><h2>New assignment</h2><form class="form" data-hubform="task"><input name="title" required maxlength="200" placeholder="Assignment title"><textarea name="text" required rows="4" maxlength="4000" placeholder="Instructions…"></textarea>
-        <div class="hub-row"><label>Class${lvSel("level", true)}</label><label>Due date (optional)<input name="due" maxlength="40" placeholder="e.g. 30 Nov"></label><button class="btn">Publish assignment</button></div></form></div>
-        <div class="card"><h2>Published assignments</h2>${H.tasks.sort((a, b) => b.at - a.at).map(x => `<p><b>${esc(x.title)}</b> <span class="badge">${esc(lvName(x.level))}</span> <small class="note">${when(x.at)}${x.due ? " · due " + esc(x.due) : ""}</small> <button class="hub-x" data-hubdel="tasks/${x.id}">Delete</button></p>`).join("") || '<p class="note">No assignments yet.</p>'}</div>`;
+        <div class="hub-row"><label>Class${lvSel("level", true)}</label><label>Due date (optional)<input name="due" maxlength="40" placeholder="e.g. 30 Nov"></label><button class="btn">Publish assignment</button></div></form></div>`;
     } else if (t === "subs") {
       const rows = H.subs.flatMap(s => Object.entries(s.items || {}).map(([tid, it]) => ({ pid: s.pid, name: s.name, level: s.level, tid, ...it }))).sort((a, b) => b.at - a.at);
       box.innerHTML = `<div class="card"><h2>Submissions & grades</h2>${rows.map(r => `<div class="ex ${r.grade != null && r.grade !== "" ? "ok" : ""}"><div class="row" style="justify-content:space-between"><b>${esc(r.name)} · ${esc(lvName(r.level))}</b><small class="note">${when(r.at)}</small></div>
@@ -216,8 +253,7 @@
           <form class="hub-row" data-hubgrade="${r.pid}|${r.tid}"><label>Grade (0–10)<input name="grade" value="${esc(r.grade ?? "")}" maxlength="5" required></label><label style="grid-column:span 2">Feedback<input name="fb" value="${esc(r.fb || "")}" maxlength="1000"></label><button class="btn sm">Save grade</button></form></div>`).join("") || '<p class="note">No submissions yet.</p>'}</div>`;
     } else if (t === "news") {
       box.innerHTML = `<div class="card"><h2>Post class news</h2><form class="form" data-hubform="news"><input name="title" required maxlength="200" placeholder="Title"><textarea name="text" required rows="3" maxlength="4000" placeholder="Message to the class…"></textarea>
-        <div class="row">${lvSel("level", true)}<button class="btn">Post news</button></div></form></div>
-        <div class="card"><h2>Posted news</h2>${H.news.sort((a, b) => b.at - a.at).map(x => `<p><b>${esc(x.title)}</b> <span class="badge">${esc(lvName(x.level))}</span> <small class="note">${when(x.at)}</small> <button class="hub-x" data-hubdel="announcements/${x.id}">Delete</button></p>`).join("") || '<p class="note">No news yet.</p>'}</div>`;
+        <div class="row">${lvSel("level", true)}<button class="btn">Post news</button></div></form></div>`;
     } else if (t === "mural") {
       box.innerHTML = `<div class="card"><h2>📌 Teachers' mural</h2><p class="note">Ideas, materials, reminders and good news for the team. Only staff can see it.</p><form class="form" data-hubform="mural"><textarea name="text" required rows="3" maxlength="2000" placeholder="Write to the team…"></textarea><div class="row"><button class="btn">Post</button></div></form>
         ${H.mural.sort((a, b) => b.at - a.at).map(x => `<div class="news"><time>${esc(x.name || "")} · ${when(x.at)}</time><p style="white-space:pre-wrap;margin:4px 0 0">${esc(x.text)}</p><button class="hub-x" data-hubdel="mural/${x.id}">Delete</button></div>`).join("") || '<p class="note">Nothing posted yet.</p>'}</div>`;
@@ -256,7 +292,7 @@
   // ---------------- Padrão visual das unidades em todas as páginas ----------------
   // Toda página que não é unidade ganha o mesmo cabeçalho colorido das unidades
   // (faixa com a cor da turma, etiqueta, título e ilustração) e cartões com a borda da turma.
-  const PAGE = {
+  let PAGE = {
     levels: ["My Classes", "book"], board: ["Class Board", "heart"], tasks: ["Assignments", "pencil"], grades: ["My Grades", "star"],
     verbs: ["Verb Practice", "speaker"], grammar: ["Grammar", "book"], media: ["Videos & Music", "tv"], calendar: ["Calendar", "calendar"],
     news: ["News Board", "camera"], words: ["Word Finder", "globe"], families: ["Families", "house"], contact: ["Contact", "phonebox"], desk: ["Teacher Desk", "paperclip"]
@@ -284,6 +320,7 @@
 
   const afterHooks = [];
   function after(h) {
+    if (staff()) { const g = document.querySelector('#side [data-go="grades"]'); if (g) g.textContent = "Students & Grades"; PAGE.grades[0] = "Students & Grades"; }
     bannerize(h);
     if (h === "levels" || h === "home") myClassFirst();
     afterHooks.forEach(f => { try { f(h); } catch (e) { console.warn(e); } });
@@ -308,7 +345,7 @@
   document.addEventListener("click", async e => {
     const t = e.target.closest("[data-hubtab],[data-hubdel],[data-hubdelc]"); if (!t) return;
     if (t.dataset.hubtab) { H.tab = t.dataset.hubtab; document.querySelectorAll("[data-hubtab]").forEach(b => b.setAttribute("aria-pressed", b === t)); drawDesk(); return; }
-    if (t.dataset.hubdel) { try { await db().doc(t.dataset.hubdel).delete(); } catch (er) { console.warn(er); } return; }
+    if (t.dataset.hubdel) { if (t.dataset.confirm && !confirm(t.dataset.confirm)) return; try { await db().doc(t.dataset.hubdel).delete(); } catch (er) { console.warn(er); } return; }
     if (t.dataset.hubdelc) {
       const [pid, cid] = t.dataset.hubdelc.split("|");
       try { const ref = db().doc("comments/" + pid); const s = await ref.get(); if (!s.exists) return; const d = structuredClone(s.data()); delete d.items[cid]; await ref.set(d); } catch (er) { console.warn(er); }
@@ -349,7 +386,7 @@
     if (btn) btn.disabled = false;
   });
 
-  const X = { H, when, lvName, levelOpts, me, sub, toast, redraw: () => redraw(), deskTabs, deskDraw, afterHooks };
+  const X = { H, when, lvName, levelOpts, me, sub, toast, redraw: () => redraw(), deskTabs, deskDraw, afterHooks, staffBox };
   Object.defineProperty(X, "deskStudentCols", { set: f => { ext.deskStudentCols = f; } });
   Object.defineProperty(X, "gradesExtra", { set: f => { ext.gradesExtra = f; } });
   window.EnglishHub = { views: { board: boardView, tasks: tasksView, grades: gradesView, news: newsView, desk: deskView }, after, lockedMsg: l => EnglishHub_lockedMsg && EnglishHub_lockedMsg(l), _: X };
