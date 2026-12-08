@@ -243,7 +243,7 @@
     const next = datesFor(today.getFullYear()).concat(datesFor(today.getFullYear() + 1)).filter(d => d.date >= today).slice(0, 4);
     $("#xcNext").innerHTML = `<b>Coming up:</b> ${next.map(d => `${d.date.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${esc(d.title)}`).join(" — ")}`;
   }
-  const DEFAULT_CONTACT = { name: "Teacher Fatinha", email: "maaria.160@gmail.com", whatsapp: "", hours: "", note: "Write your name, your class and the unit." };
+  const DEFAULT_CONTACT = { name: "Teacher Fatinha", email: "jinasschool@gmail.com", whatsapp: "", hours: "", note: "Write your name, your class and the unit." };
   function contactView() {
     setNav("contact"); crumbs([["Contact"]]);
     return `<h1>Contact</h1><div id="xctBox"></div>`;
